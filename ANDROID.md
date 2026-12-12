@@ -47,7 +47,7 @@ dependencyResolutionManagement {
 **Legacy:** older apps pull the in-house libraries from JitPack as `com.github.nexus421:<Library>`. New code uses the
 `bayern.kickner:<Library>` coordinates from `nexus421MavenReleases`, which currently hosts `Klogger`, `KotNexLib`,
 `ComposeLoadingDialog` (plus `-android` and `-desktop` variants) and `BarcodeScanner`. `Kotlin-Extensions-Android`
-is JitPack only. Prefer a KotNexLib or AndroidX equivalent over adding JitPack back.
+is JitPack only. Prefer an AndroidX or standard library equivalent (or own code) over adding JitPack back.
 
 ### Raising the built-in Kotlin version
 
@@ -148,10 +148,14 @@ bayern.kickner.<app>/
   database once and exposes globals as `lateinit var ... private set`. That is enough for an app of this size and
   keeps every dependency visible at the call site.
 - **Pure logic in `core/`** without Android types, so it is unit testable with plain JUnit.
+- **MVI for every screen, without exception.** Contract, ViewModel and View as described below. A screen that
+  exposes more than `onAction`, stores a `Context`, or sends one-off events through a channel is a bug to fix, not a
+  variant.
 
 ### One screen: Contract, ViewModel, View (MVI)
 
-Every screen has the same three files. The contract holds the state and every user intent:
+MVI (Model, View, Intent) is the mandatory screen architecture of every `bayern.kickner` Android app. Every screen
+has the same three files in `ui/screens/<screen>/`. The contract holds the state and every user intent:
 
 ```kotlin
 /** State of the item list screen. */
@@ -354,8 +358,9 @@ instead of merging. Progress is reported through an `onProgress: (Float) -> Unit
   `Json { ignoreUnknownKeys = true }`. One shared `HttpClient` per API object.
 - Calls are `suspend` functions returning `ResultOf2<T, String>` (or another `ResultOf`), not exceptions. Wrap the
   request in `runCatching` and map failures to a message the ViewModel can put into `info`.
-- In a multiplatform app, use KotNexLib's `ResultOf` types where KotNexLib is available. Copy them into `commonMain`
-  only for targets KotNexLib does not support (JS, Wasm).
+- If the app already depends on KotNexLib, use its `ResultOf` types. Otherwise, and for targets KotNexLib does not
+  support (JS, Wasm), a small own sealed result type in `commonMain` does the same. Do not add KotNexLib only for
+  these types (see [When to use KotNexLib](README.md#when-to-use-kotnexlib)).
 
 ## Logging
 

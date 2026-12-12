@@ -9,6 +9,7 @@ and use the two in-house libraries, and it documents the conventions every new p
 
 - **[Klogger](https://github.com/nexus421/Klogger)** `0.5.0`: tiny logging utility with a DSL.
 - **[KotNexLib](https://github.com/nexus421/KotNexLib)** `4.4.1`: crypto and general-purpose Kotlin extensions.
+  Only where it is really needed, see [When to use KotNexLib](#when-to-use-kotnexlib).
 
 Always check for the latest versions of every library used. Everything below was checked against the tagged source
 of both libraries (`Klogger@v0.1.0`, `KotNexLib@v4.4.1`), not only their READMEs. For a complete service built with
@@ -91,9 +92,8 @@ project or starting a new one.
   collection is concurrency-safe itself (`CopyOnWriteArrayList` here). Used in
   [DemoLogging.kt](src/main/kotlin/bayern/kickner/demo/logging/DemoLogging.kt) and
   [VaultService.kt](src/main/kotlin/bayern/kickner/demo/vault/VaultService.kt).
-- Prefer the libraries' extension functions over hand-rolled equivalents, and the Kotlin standard library over
-  KotNexLib where both offer the same thing: `partition()` instead of the deprecated `splitFilter`, the stdlib
-  `ByteArray.toHexString()` instead of KotNexLib's.
+- KotNexLib only where it is really needed. The Kotlin standard library, the JDK and AndroidX come first, and a
+  few lines of own code are fine too. See [When to use KotNexLib](#when-to-use-kotnexlib).
 - Top-level functions and `private const val` for stateless helpers, classes and objects only where state or a log
   tag lives. Top-level code logs through `staticLog` with a `private const val TAG = "..."` per file, code inside
   classes and objects through the receiver helpers (`infoLog { }` and friends).
@@ -290,6 +290,23 @@ output of the same log calls.
   the console and file destinations. Reuse it in your own destination for the same format.
 
 ## KotNexLib
+
+### When to use KotNexLib
+
+KotNexLib is not bad, but its advantage has shrunk a lot. Many of its extensions were written when the standard
+library had no equivalent, and today it has one for most of them (several are already deprecated in its favour).
+So new code does not reach for KotNexLib by default:
+
+- Kotlin standard library, JDK and AndroidX first. A few lines of own code are fine as well.
+- KotNexLib only where it saves real work that nothing standard covers: Argon2 password hashing and the
+  password-based AES helpers are the main cases.
+- Do not add the dependency to a project for a small extension (`ifTrue`, `tryOrNull`, `forEachDoLast`). A plain
+  `if`, `runCatching` or `forEachIndexed` does the same.
+- If a project already depends on KotNexLib, using its `ResultOf` types is fine. Without it, a small own sealed
+  result type does the same job.
+
+This demo uses more of KotNexLib than a new project should, because it documents the API for the projects that
+already use it.
 
 ### Setup
 
@@ -501,10 +518,10 @@ Not included here (this project only needs crypto and logging), but the natural 
 |-------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | UI, if a project genuinely needs one            | **Compose, by default.** [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) on JVM/Desktop, Jetpack Compose on Android |
 | HTTP server and/or client                       | [Ktor](https://ktor.io/), CIO engine, `ktor-server-test-host` for route tests. KNot is the worked example                                     |
-| JSON                                            | `kotlinx.serialization`, pairs with Ktor content negotiation and KotNexLib's enum serializers                                                 |
+| JSON                                            | `kotlinx.serialization`, pairs with Ktor content negotiation                                                                                  |
 | Relational database                             | [Exposed](https://github.com/JetBrains/Exposed)                                                                                               |
 | Relational database, embedded single file       | Exposed plus the `org.xerial:sqlite-jdbc` driver, no database server needed                                                                   |
-| Fast embedded NoSQL alternative                 | [ObjectBox](https://objectbox.io/), pairs with KotNexLib's `CryptoStringEncryptionWithPassword` for encryption at rest                        |
+| Fast embedded NoSQL alternative                 | [ObjectBox](https://objectbox.io/)                                                                                                            |
 | Mail                                            | `jakarta.mail:jakarta.mail-api` with `org.eclipse.angus:angus-mail` as `runtimeOnly`, see KNot's `MailSender`                                 |
 
 ## Android companion libraries

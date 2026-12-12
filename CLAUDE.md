@@ -14,9 +14,17 @@ conventions (toolchain, code style, documentation, structure of a service) in fu
 Entry point: [Main.kt](src/main/kotlin/bayern/kickner/demo/Main.kt). Packages under `bayern.kickner.demo`:
 `logging` (Klogger setup), `crypto` (hashing and encryption demos), `vault` (a small in-memory app tying both
 libraries together with sealed-class domain modeling). [KNot](https://github.com/nexus421/KNot) is the worked
-example of a complete service built with the same conventions. **For Android apps read [ANDROID.md](ANDROID.md)**:
-toolchain (AGP 9, built-in Kotlin, legacy-kapt), the Contract, ViewModel and View screen pattern, Navigation 3,
-ObjectBox, backup and the rules for keeping secrets out of the APK and the repository.
+example of a complete service built with the same conventions. KotNexLib is shown here because older projects use
+it, not because new projects should reach for it: its advantage over today's Kotlin standard library has shrunk a
+lot, see "KotNexLib only where it is really needed" below.
+
+**For Android apps read [ANDROID.md](ANDROID.md)**: toolchain (AGP 9, built-in Kotlin, legacy-kapt), MVI screens,
+Navigation 3, ObjectBox, backup and the rules for keeping secrets out of the APK and the repository.
+
+**Every Android screen follows MVI. This is mandatory, not a suggestion.** Three files per screen: a contract with
+one immutable `<Screen>State` and a `sealed interface <Screen>Action` holding every user intent, a ViewModel whose
+only public function is `onAction(...)`, and a stateless View taking just `state` and `onAction`. One-off UI
+(dialogs, loading) is part of the state, no event channels. Details and code in ANDROID.md's MVI section.
 
 ## Commands
 
@@ -67,8 +75,10 @@ Deliberate conventions for `bayern.kickner` projects, see README.md's "Conventio
   checks.
 - Explicit backing fields (`val x: PublicType` with `field = ConcreteType()`) over a private property plus public
   getter, but only when the backing collection is concurrency-safe itself (`CopyOnWriteArrayList`).
-- Prefer KotNexLib's extension functions over hand-rolled equivalents, and the Kotlin standard library over
-  KotNexLib where both exist (`partition()` not `splitFilter`, stdlib `toHexString()`).
+- KotNexLib only where it is really needed. Kotlin standard library, JDK and AndroidX come first, a few lines of
+  own code are fine too. Add or use KotNexLib only when it saves real work that nothing standard covers (Argon2,
+  password-based AES). Never pull it in for a small extension (`partition()` not `splitFilter`, stdlib
+  `toHexString()`, plain `if` not `ifTrue`).
 - Top-level code logs through `staticLog` with a `private const val TAG` per file, classes and objects through the
   receiver helpers (`infoLog { }` and friends). Never log secrets.
 - Time and randomness are injectable parameters with defaults (`clock`, `now`, `random`). The central wiring passes
